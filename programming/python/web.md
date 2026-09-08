@@ -1,73 +1,36 @@
-# Requests - HTTP请求
+# Beautiful Soup - 解析HTML
 
-[Requests](https://requests.readthedocs.io/en/latest/)在python原生库urllib、第三方库urllib3的基础上，提供了方便易用的HTTP功能
+Beautiful Soup是从HTML和XML中提取数据的库。它支持`html.parser`解析器和`lxml`解析器，提供了易用的接口
 
-## 请求与响应
-
-```python
-import requests
-
-# 简单请求
-response = requests.get(
-    'example.com',
-    params={'page', '1'},                     # GET参数
-    headers={'User-Agent': 'Mozilla/5.0'}     # 请求头
-    cookies={'SESSIONID':'8A25432CEC745A1C'}  # Cookie
-)
-
-# 响应
-r = get_response
-r.status_code   # 状态码 
-r.headers       # 响应头, dict
-r.text          # 文本格式的响应体
-r.content       # 二进制格式的响应体
-r.json()        # 用json解码的响应体
-```
-
-## 会话
-
-Session对象可进行会话管理，在多个请求之间复用请求头、自动管理Cookie、复用TCP连接。[参考](https://requests.readthedocs.io/en/latest/user/advanced/)
+安装：`pip install beautifulsoup4`
 
 ```python
-s =  requests.Session()
+from bs4 import BeautifulSoup
 
-# 设置会话参数。这些参数在后续请求都会使用；若服务器Set-Cookie也会在会话中自动使用
-sess.headers.update({'User-Agent': 'Mozilla/5.0'})   # 请求头
-sess.cookies.set('_SESSID', '1CvdAc0VkE13nc')        # Cookie
-sess.proxies = {'http': '192.168.0.1:8080'}          # Proxy
+# 初始化解析器
+soup = BeautifulSoup(html_str, 'html.parser')  # 调用python标准库的html.parser解析器
 
-# 请求资源
-domain = 'https://example.com'
-try:
-    # GET请求，并用BeautifulSoup分析响应
-    response = sess.get(f'{domain}/thread', params={'file': 'a.png'})
-    soup = BeautifulSoup(response.text, 'html.parser')
-    token = soup.find('input', {'name': '_token'})['value']
-    # POST请求。注意：此处添加的header只在此次请求生效
-    sess.post(f'{domain}/thread', header={'X-TOKEN': token}, data={'text':'example'})
-except Exception as e:
-    print(str(traceback.format_exc()))
-```
 
-需要对请求进行额外处理，比如修改自动生成的`Content-Length`头以实现HTTP请求走私，可以用prepared request
+# 查找标签
+soup.find_all('a', attrs={'id':'link1', 'href':True}) # 查找<a id="link1" href="任意值">标签
+soup.find_all(string="查找标签内容") # 可以是字符串、正则(re.compile)、函数
+soup.find_all('a', limit=5)   # 只找前5个
+soup.find('a')                # 只找一个
 
-```python
-sess = requests.Session()
-req = Request('GET', 'example.com')
-# 生成prepared request并做特殊处理
-prep = req.prepare()
-prep.body = 'GET /secret HTTP/1.1\r\nHost: example.com\r\n\r\n'
-# 发出请求
-sess.send(prep)
-```
+# CSS选择器
+soup.css.select('div.header a')
+soup.css.select_one('div.header a')
 
-## 其他
+# 访问元素
+tag = soup.find('p', limit=1)
+tag.name     # 标签名（title）
+tag.string   # 标签内容
+tag.attrs    # 标签属性
+tag['id']    # 另一种访问标签属性的方法
+tag['class'] # 多值属性，解析为列表
 
-忽略SSL
-
-```python
-requests.packages.urllib3.disable_warnings()
-requests.get('https://example.com', verify=False)
+# 子节点
+tag.children, tag.descendants, tag.next_sibling
 ```
 
 # Django - Web应用框架
@@ -296,6 +259,222 @@ STATICFILES_DIRS = [       # 静态文件夹。必须用UNIX格式
 
 如果是生产环境，官方文档建议另外弄一个服务器专门负责图片
 
+# Playwright - 浏览器自动化
+
+Playwright是微软开发的网络应用程序自动化测试框架
+
+Playwright使用自己编译的浏览器、驱动，避免浏览器自动更新导致测试环境变化（这一点和Selenium不同，Selenium使用电脑上已安装的浏览器，以及浏览器官方驱动）。安装playwright库之后要手动安装浏览器和驱动，安装位置在`%USERPROFILE/AppData/Local/ms-playwright`
+
+```shell
+pip install playwright        # 安装playwright库
+playwright install chromium   # 安装浏览器
+```
+
+## 基础
+
+```python
+from playwright.sync_api import sync_playwright
+from playwright.sync_api import Playwright, Browser  # 可以用作type hint
+
+# 启动 Playwright driver 进程
+with sync_playwright.start() as p:
+    # 启动浏览器
+    chromium = p.chromium.launch(headless=False, proxy={"server":"127.0.0.1:8000"})
+    # 打开新窗口，不同context之间Cookie、LocalStorage等状态不共享
+    context = chromium.new_context()
+    # 打开网页
+    page = context.new_page()
+    page.goto("http://example.com")
+    page.wait_for_timeout(1000)  # 等待1秒
+    # 操作网页
+    page.locator("#keyword").fill("Hello")
+    page.locator("#submit").click()
+    # 关闭网页
+    page.close()
+# 退出with块时自动关闭浏览器，同时关闭所有context、page
+```
+
+除了以上用法之外，Playwright还提供了一套异步api（若无说明，本笔记其他部分均使用同步api）
+
+```python
+import asyncio
+from playwright.async_api import async_playwright, Playwright
+
+async def run(playwright: Playwright):
+    browser = await playwright.chromium.launch()
+    page = await browser.new_page()
+    await page.goto("http://example.com")
+    # other actions...
+    await browser.close()
+
+async def main():
+    async with async_playwright() as playwright:
+        await run(playwright)
+asyncio.run(main())
+```
+
+## 定位网页元素
+
+[Playwright文档](https://playwright.dev/python/docs/locators#locating-elements)鼓励用人类用户视角定位网页元素，不建议使用CSS选择器或XPath选择元素。理由是网页布局变化时DOM变更，容易导致CSS选择器和XPath失效，相比之下贴近用户的定位方式更可靠
+
+```python
+# 用标签的 ARIA role 定位
+# 参考：https://www.w3.org/TR/html-aria/#docconformance
+# 常见Role有：link, button, checkbox, tables等
+button = page.get_by_role("button", name="Sign In")
+checkbox = page.get_by_role("checkbox", name=re.compile("subscribe"))
+
+# 用文字定位
+div = page.get_by_text("Welcome")
+
+# 定位输入框<input>
+page.get_by_placeholder("请输入密码")  # input标签的placeholder属性
+page.get_by_label("Password")         # 与input关联的label标签
+
+# 定位图片
+page.get_by_alt_text("banana")  # 根据img标签的alt属性
+
+# 定位容器、链接
+page.get_by_title("首页")  # 根据span、a等标签的title属性
+```
+
+虽然文档从测试稳定性的角度出发不推荐CSS、XPath，但它们的能力比Playwright提供的定位工具强大太多了，而且用id、class定位也很可靠。合适的时候应该毫不犹豫的使用
+
+```python
+button = page.locator("css=button")
+button = page.locator("xpath=//button")
+# 前缀css=、xpath=可以省略，Playwright会自动判断是哪一种
+```
+
+匹配到多个元素可用以下方式处理
+
+```python
+locagor = page.locator(".highlight")
+
+all_highlight = locator.all()  # 获取全部元素，list[Locator]
+first, second, last = locator.first(), locator.nth(1), locator.last()  # 获取首个、第n个、末尾元素
+count = locator.count()   # 匹配到元素的数量
+```
+
+## 模拟交互
+
+定位到的网页元素是[Locator](https://playwright.dev/python/docs/api/class-locator)对象，用其方法与网页元素交互。也可参考[教程](https://www.byhy.net/etc/playwright/04/)
+
+```python
+link = page.get_by_role("link", name="Test Page")
+
+# 读取元素内容
+print(link.inner_text())  # 元素内的文本
+print(link.inner_html())  # 元素内全部内容
+print(link.get_attribute("href"))  # 元素属性
+# 判断元素状态
+ok = link.is_visible() and link.is_enabled()
+
+# 鼠标操作
+link.hover()
+link.click()
+link.dbclick()
+
+# 键盘操作
+pw = page.locator("#password")
+pw.clear()
+pw.fill("123456")
+```
+
+## Tracing
+
+Tracing功能可以记录所有网络活动，以及每一步操作详情
+
+```python
+browser = playwright.chromium.launch()
+context = borwser.new_context()
+context.trace.start(screenshots=True, snapshots=True, sources=True)
+# snapshot: 记录网络活动和DOM；screenshots: 截图；sources: 保存源代码并与网页操作联动
+page = context.new_page()
+page.goto("http://example.com")
+context.trace.stop(path="trace.zip")  # 将记录保存到文件
+```
+
+记录之后，可通过`show-trace`功能查看
+
+```shell
+python -m playwright show-trace "trace.zip"
+```
+
+# Requests - HTTP请求
+
+[Requests](https://requests.readthedocs.io/en/latest/)在python原生库urllib、第三方库urllib3的基础上，提供了方便易用的HTTP功能
+
+新一代HTTP客户端httpx提供了更强的能力，新项目应考虑使用httpx
+
+## 请求与响应
+
+```python
+import requests
+
+# 简单请求
+response = requests.get(
+    'example.com',
+    params={'page', '1'},                     # GET参数
+    headers={'User-Agent': 'Mozilla/5.0'}     # 请求头
+    cookies={'SESSIONID':'8A25432CEC745A1C'}  # Cookie
+)
+
+# 响应
+r = get_response
+r.status_code   # 状态码 
+r.headers       # 响应头, dict
+r.text          # 文本格式的响应体
+r.content       # 二进制格式的响应体
+r.json()        # 用json解码的响应体
+```
+
+## 会话
+
+Session对象可进行会话管理，在多个请求之间复用请求头、自动管理Cookie、复用TCP连接。[参考](https://requests.readthedocs.io/en/latest/user/advanced/)
+
+```python
+s =  requests.Session()
+
+# 设置会话参数。这些参数在后续请求都会使用；若服务器Set-Cookie也会在会话中自动使用
+sess.headers.update({'User-Agent': 'Mozilla/5.0'})   # 请求头
+sess.cookies.set('_SESSID', '1CvdAc0VkE13nc')        # Cookie
+sess.proxies = {'http': '192.168.0.1:8080'}          # Proxy
+
+# 请求资源
+domain = 'https://example.com'
+try:
+    # GET请求，并用BeautifulSoup分析响应
+    response = sess.get(f'{domain}/thread', params={'file': 'a.png'})
+    soup = BeautifulSoup(response.text, 'html.parser')
+    token = soup.find('input', {'name': '_token'})['value']
+    # POST请求。注意：此处添加的header只在此次请求生效
+    sess.post(f'{domain}/thread', header={'X-TOKEN': token}, data={'text':'example'})
+except Exception as e:
+    print(str(traceback.format_exc()))
+```
+
+需要对请求进行额外处理，比如修改自动生成的`Content-Length`头以实现HTTP请求走私，可以用prepared request
+
+```python
+sess = requests.Session()
+req = Request('GET', 'example.com')
+# 生成prepared request并做特殊处理
+prep = req.prepare()
+prep.body = 'GET /secret HTTP/1.1\r\nHost: example.com\r\n\r\n'
+# 发出请求
+sess.send(prep)
+```
+
+## 其他
+
+忽略SSL
+
+```python
+requests.packages.urllib3.disable_warnings()
+requests.get('https://example.com', verify=False)
+```
+
 # Scrapy - 爬虫框架
 
 ## 基础
@@ -506,112 +685,9 @@ Downloader Middleware：https://docs.scrapy.org/en/latest/topics/downloader-midd
 
 scrapy自带[logging模块支持](https://docs.scrapy.org/en/latest/topics/logging.html)，每个spider类都有自己的logger
 
-# Websockets - Web Socket服务器与客户端
-
-## 服务器
-
-```python
-import asyncio
-from websockets.asyncio.server import serve
-
-async def echo(websocket):
-    async for message in websocket:
-        await websocket.send(message)
-
-async def main():
-    async with serve(echo, "localhost", 8765) as server:
-        await server.serve_forever()
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## 客户端
-
-```python
-import asyncio
-import websockets
-from websockets.exceptions import ConnectionClosed
-
-URL = 'ws://example.com'
-HEADER = {'Cookie': 'accessToken=ZXhhbXBsZQ=='}
-
-# 简单收发数据
-async def hello():
-    async with websockets.connect(URL, additional_headers=HEADER) as ws:
-        try:
-            await websocket.send("Hello world!")   # 发送数据
-            message = await websocket.recv()       # 接收数据
-        except ConnectionClosed:
-            continue  # 自动重连
-        except KeyboardInterrupt:
-            break     # Ctrl+C 退出
-    return message
-```
-
-更复杂的应用可以用Consumer和Producer设计模式：
-
-```python
-async def consumer_handler(websocket):
-    # Consumer Handler处理接收到的消息
-    async for message in websocket:
-        await consume(message)
-
-async def producer_handler(websocket):
-    # Producer Handler处理要发送的消息
-    while True:
-        try:
-            message = await produce()
-            await websocket.send(message)
-        except ConnectionClosed:
-            break
-
-async def connect_ws():
-    async with websockets.connect(URL, additional_headers=HEADER) as ws:
-        await asyncio.gather(
-            consumer_handler(ws),
-            producer_handler(ws)
-        )
-```
-
-# Beautiful Soup - 提取HTML数据
-
-Beautiful Soup是从HTML和XML中提取数据的库。它支持`html.parser`解析器和`lxml`解析器，提供了易用的接口
-
-安装：`pip install beautifulsoup4`
-
-```python
-from bs4 import BeautifulSoup
-
-# 初始化解析器
-soup = BeautifulSoup(html_str, 'html.parser')  # 调用python标准库的html.parser解析器
-
-
-# 查找标签
-soup.find_all('a', attrs={'id':'link1', 'href':True}) # 查找<a id="link1" href="任意值">标签
-soup.find_all(string="查找标签内容") # 可以是字符串、正则(re.compile)、函数
-soup.find_all('a', limit=5)   # 只找前5个
-soup.find('a')                # 只找一个
-
-# CSS选择器
-soup.css.select('div.header a')
-soup.css.select_one('div.header a')
-
-# 访问元素
-tag = soup.find('p', limit=1)
-tag.name     # 标签名（title）
-tag.string   # 标签内容
-tag.attrs    # 标签属性
-tag['id']    # 另一种访问标签属性的方法
-tag['class'] # 多值属性，解析为列表
-
-# 子节点
-tag.children, tag.descendants, tag.next_sibling
-```
-
 # Selenium - 浏览器自动化
 
-Selenium是一套浏览器自动化工具，常用于网页应用测试
+Selenium是一套浏览器自动化工具，常用于网页应用测试。它用WebDriver协议控制浏览器，能力稍弱于使用CDP的Playwright
 
 参考：[Selenium文档](https://www.selenium.dev/zh-cn/documentation/)，[Selenium教程](https://www.runoob.com/selenium/selenium-tutorial.html)
 
@@ -626,22 +702,6 @@ pw_elem.send_keys("123456") # 操作元素
 driver.close() # 关闭标签页
 driver.quit()  # 关闭浏览器
 ```
-
-## 浏览器引擎简介
-
-浏览器引擎（Borwser Engine），也叫浏览器内核，是负责渲染网页的组件。主流的引擎包括
-
-- **Gecko**：俗称“Firefox内核”，1997年由网景公司推出，目前由Mozilla主导开发
-- **Webkit**：开源，由KHTML（一个已经过时的开源浏览器引擎）分支出来，目前由苹果等公司开发
-- **Blink**：分支自Webkit（刚分支出来时叫Chromium，现在也有人把它叫做Chromium或者Chrome内核），目前主要由Google开发
-- **Trident**：俗称“IE内核”，由微软开发，早已停止开发，但部分旧网站（需要用IE打开的那些）需要Trident引擎渲染
-
-三大主流引擎（Gecko，Webkit，Trident）都是开源的。目前主流浏览器使用引擎是
-
-- Firefox使用Gecko
-- Safari、iOS的其他浏览器使用Webkit
-- Chrome、Opera、Edge、安卓的浏览器主要使用Blink
-- 国产浏览器主要使用Blink，或者Blink + Trident双内核
 
 ## 启动浏览器
 
@@ -765,145 +825,71 @@ elem = (By.ID, "checkbox")  # 此参数是查找元素的关键字元组。也�
 wait.until(EC.element_to_be_clickable(elem))
 ```
 
-# Playwright - 浏览器自动化
+# Websockets - Web Socket服务器与客户端
 
-Playwright是微软开发的网络应用程序自动化测试框架
-
-Playwright使用自己编译的浏览器、驱动，避免浏览器自动更新导致测试环境变化（这一点和Selenium不同，Selenium使用电脑上已安装的浏览器，以及浏览器官方驱动）。安装playwright库之后要手动安装浏览器和驱动，安装位置在`%USERPROFILE/AppData/Local/ms-playwright`
-
-```shell
-pip install playwright        # 安装playwright库
-playwright install chromium   # 安装浏览器
-```
-
-## 基础
-
-```python
-from playwright.sync_api import sync_playwright
-from playwright.sync_api import Playwright, Browser  # 可以用作type hint
-
-# 启动 Playwright driver 进程
-with sync_playwright.start() as p:
-    # 启动浏览器
-    chromium = p.chromium.launch(headless=False, proxy={"server":"127.0.0.1:8000"})
-    # 打开新窗口，不同context之间Cookie、LocalStorage等状态不共享
-    context = chromium.new_context()
-    # 打开网页
-    page = context.new_page()
-    page.goto("http://example.com")
-    page.wait_for_timeout(1000)  # 等待1秒
-    # 操作网页
-    page.locator("#keyword").fill("Hello")
-    page.locator("#submit").click()
-    # 关闭网页
-    page.close()
-# 退出with块时自动关闭浏览器，同时关闭所有context、page
-```
-
-除了以上用法之外，Playwright还提供了一套异步api（若无说明，本笔记其他部分均使用同步api）
+## 服务器
 
 ```python
 import asyncio
-from playwright.async_api import async_playwright, Playwright
+from websockets.asyncio.server import serve
 
-async def run(playwright: Playwright):
-    browser = await playwright.chromium.launch()
-    page = await browser.new_page()
-    await page.goto("http://example.com")
-    # other actions...
-    await browser.close()
+async def echo(websocket):
+    async for message in websocket:
+        await websocket.send(message)
 
 async def main():
-    async with async_playwright() as playwright:
-        await run(playwright)
-asyncio.run(main())
+    async with serve(echo, "localhost", 8765) as server:
+        await server.serve_forever()
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-## 定位网页元素
-
-[Playwright文档](https://playwright.dev/python/docs/locators#locating-elements)鼓励用人类用户视角定位网页元素，不建议使用CSS选择器或XPath选择元素。理由是网页布局变化时DOM变更，容易导致CSS选择器和XPath失效，相比之下贴近用户的定位方式更可靠
+## 客户端
 
 ```python
-# 用标签的 ARIA role 定位
-# 参考：https://www.w3.org/TR/html-aria/#docconformance
-# 常见Role有：link, button, checkbox, tables等
-button = page.get_by_role("button", name="Sign In")
-checkbox = page.get_by_role("checkbox", name=re.compile("subscribe"))
+import asyncio
+import websockets
+from websockets.exceptions import ConnectionClosed
 
-# 用文字定位
-div = page.get_by_text("Welcome")
+URL = 'ws://example.com'
+HEADER = {'Cookie': 'accessToken=ZXhhbXBsZQ=='}
 
-# 定位输入框<input>
-page.get_by_placeholder("请输入密码")  # input标签的placeholder属性
-page.get_by_label("Password")         # 与input关联的label标签
-
-# 定位图片
-page.get_by_alt_text("banana")  # 根据img标签的alt属性
-
-# 定位容器、链接
-page.get_by_title("首页")  # 根据span、a等标签的title属性
+# 简单收发数据
+async def hello():
+    async with websockets.connect(URL, additional_headers=HEADER) as ws:
+        try:
+            await websocket.send("Hello world!")   # 发送数据
+            message = await websocket.recv()       # 接收数据
+        except ConnectionClosed:
+            continue  # 自动重连
+        except KeyboardInterrupt:
+            break     # Ctrl+C 退出
+    return message
 ```
 
-虽然文档从测试稳定性的角度出发不推荐CSS、XPath，但它们的能力比Playwright提供的定位工具强大太多了，而且用id、class定位也很可靠。合适的时候应该毫不犹豫的使用
+更复杂的应用可以用Consumer和Producer设计模式：
 
 ```python
-button = page.locator("css=button")
-button = page.locator("xpath=//button")
-# 前缀css=、xpath=可以省略，Playwright会自动判断是哪一种
-```
+async def consumer_handler(websocket):
+    # Consumer Handler处理接收到的消息
+    async for message in websocket:
+        await consume(message)
 
-匹配到多个元素可用以下方式处理
+async def producer_handler(websocket):
+    # Producer Handler处理要发送的消息
+    while True:
+        try:
+            message = await produce()
+            await websocket.send(message)
+        except ConnectionClosed:
+            break
 
-```python
-locagor = page.locator(".highlight")
-
-all_highlight = locator.all()  # 获取全部元素，list[Locator]
-first, second, last = locator.first(), locator.nth(1), locator.last()  # 获取首个、第n个、末尾元素
-count = locator.count()   # 匹配到元素的数量
-```
-
-## 模拟交互
-
-定位到的网页元素是[Locator](https://playwright.dev/python/docs/api/class-locator)对象，用其方法与网页元素交互。也可参考[教程](https://www.byhy.net/etc/playwright/04/)
-
-```python
-link = page.get_by_role("link", name="Test Page")
-
-# 读取元素内容
-print(link.inner_text())  # 元素内的文本
-print(link.inner_html())  # 元素内全部内容
-print(link.get_attribute("href"))  # 元素属性
-# 判断元素状态
-ok = link.is_visible() and link.is_enabled()
-
-# 鼠标操作
-link.hover()
-link.click()
-link.dbclick()
-
-# 键盘操作
-pw = page.locator("#password")
-pw.clear()
-pw.fill("123456")
-```
-
-## Tracing
-
-Tracing功能可以记录所有网络活动，以及每一步操作详情
-
-```python
-browser = playwright.chromium.launch()
-context = borwser.new_context()
-context.trace.start(screenshots=True, snapshots=True, sources=True)
-# snapshot: 记录网络活动和DOM；screenshots: 截图；sources: 保存源代码并与网页操作联动
-page = context.new_page()
-page.goto("http://example.com")
-context.trace.stop(path="trace.zip")  # 将记录保存到文件
-```
-
-记录之后，可通过`show-trace`功能查看
-
-```shell
-python -m playwright show-trace "trace.zip"
+async def connect_ws():
+    async with websockets.connect(URL, additional_headers=HEADER) as ws:
+        await asyncio.gather(
+            consumer_handler(ws),
+            producer_handler(ws)
+        )
 ```
 
