@@ -56,7 +56,7 @@ server {
 }
 ```
 
-## 配置HTTPS访问
+## 配置TLS证书
 
 参考：[Docker部署Certbot](https://www.cnblogs.com/vishun/p/15746849.html)，这个笔记将证书目录同时挂载到Certbot和Nginx容器，并使用HTTP验证。泛域名证书必须要用DNS验证，因此进行了一些修改
 
@@ -422,7 +422,7 @@ Email Templates- New。可以用Import Email，在邮箱查看邮件原文，复
 
 邮件内容的钓鱼页面链接写`{{.URL}}`；勾选Add Tracking Image会在邮件底部加一张隐藏图片，用来检测哪些用户点开了邮件
 
-邮件中加入`{{.Tracker}}`似乎也能插入检测图片？
+邮件中加入`{{.Tracker}}`似乎也能插入检测图片
 
 ### 钓鱼页面
 
@@ -439,8 +439,6 @@ User & Groups - New Group
 ### 进行钓鱼
 
 Campaigns - New Campaign，其中URL是钓鱼页面URL，使用Docker部署时默认在`http://本机IP:8003`
-
-
 
 **钓鱼思路和实施**
 

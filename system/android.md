@@ -31,6 +31,17 @@ adb shell pm list packages -3  # 查看已安装的第三方应用
 adb shell am monitor           # 进入监控模式，启动应用就会显示包名
 ```
 
+## 其他指令
+
+```bash
+# 提取APK
+adb shell pm list package -3       # 查看第三方应用，找到包名
+adb shell pm path com.example.app  # 查询APK路径
+adb pull /data/app/~~abc123/base.apk app.apk
+```
+
+
+
 # 刷机
 
 ## 安卓系统分区

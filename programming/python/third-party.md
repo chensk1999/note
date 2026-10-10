@@ -123,7 +123,8 @@ uv run --with requests,rich example.py
 ```shell
 uv init example-app   # 创建项目
 cd example-app
-uv add requests       # 在项目虚拟环境中安装模块(所有操作都在虚拟环境中，之后不再重复说明)
+uv add requests       # 在项目虚拟环境中安装模块
+uv remove requests    # 移除模块
 uv run python         # 运行python
 ```
 

@@ -51,6 +51,16 @@ for (String filteredPath : filteredPaths) {
   - Sensitive：大小写敏感
 - BurpCrypto：参数加密工具。首先在插件面板选择加密算法，并输入密钥，然后点击Add Processor；然后进入Intruder界面，添加Payload，选择Payload - Payload处理 - 添加；规则类型选择调用Burp扩展，选中刚才添加的处理器
 
+### 编写插件
+
+[Burp Extender API](https://github.com/PortSwigger/burp-extender-api)
+
+旧版API，也叫Wiener API。核心接口是`IBurpExtender`（插件入口，必须实现）
+
+[Montoya API](https://github.com/PortSwigger/burp-extensions-montoya-api)
+
+2022年后官方废弃了旧接口，提供了更现代的Montoya API。不过目前（2026）仍然是旧API比较多
+
 
 ## Yakit
 
@@ -335,9 +345,6 @@ sqlmap -u "example.com?id=1" --technique=U
 sqlmap -u "example.com?id=1" --tamper=if2case.py ---suffix="#"
 ```
 
-```python
-```
-
 ### Payload
 
 注意：sqlmap的payload库无法用命令配置，因此对payload文件的更改难以管理。如果需要用自定义载荷，应该优先考虑Tamper脚本
@@ -576,15 +583,3 @@ newgrp docker
 javascrip反混淆工具：https://deobfuscate.io/、http://www.jsnice.org/
 
 [GTFOBins](https://gtfobins.github.io/) - 可用于提权的Linux命令
-
-## 编写BurpSuite插件
-
-[Burp Extender API](https://github.com/PortSwigger/burp-extender-api)
-
-旧版API，也叫Wiener API。核心接口是`IBurpExtender`（插件入口，必须实现）
-
-- BurpExtenderCallbacks
-
-[Montoya API](https://github.com/PortSwigger/burp-extensions-montoya-api)
-
-2022年后官方废弃了旧接口，提供了更现代的Montoya API。不过目前（2026）仍然是旧API比较多

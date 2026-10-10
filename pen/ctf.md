@@ -195,6 +195,36 @@ dir /a C:\$Recycle.Bin
 type C:\Recycle.Bin\path-to-file
 ```
 
+# RE
+
+```bash
+file re1
+
+```
+
+
+
+# PWN
+
+```bash
+file pwn1
+checksec --file=pwn1   # 查看安全保护机制
+
+# 静态分析。也可用IDA/Ghidra
+objdump -d pwn1 | less
+radare2 -A pwn1
+```
+
+| 保护状态                          | 可能的解题思路                         |
+| --------------------------------- | -------------------------------------- |
+| 无 NX、无 PIE                     | 直接栈溢出写 shellcode                 |
+| 有 NX、无 PIE                     | ROP 链调用 system('/bin/sh')           |
+| 有 Canary                         | 先泄露 canary → 再覆盖返回地址         |
+| 有 PIE                            | 先泄露 libc 地址 → 计算基址 → 再 ROP   |
+| 有 Full RELRO + PIE + Canary + NX | 可能需要格式化字符串漏洞或其他逻辑漏洞 |
+
+
+
 # Crypto
 
 ## 加密算法
