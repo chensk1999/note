@@ -66,9 +66,9 @@ server {
 
 ```bash
 docker run \
-  --rm
+  --rm \
   -v ~/.secrets/certbot:/secrets:ro \
-  -v ~/nginx/cert:/etc/letsencrypt:rw \
+  -v ~/web/nginx/cert:/etc/letsencrypt:rw \
   certbot/dns-cloudflare \
   certonly \
   --non-interactive \
@@ -252,9 +252,11 @@ astrbot run
 
 仪表盘网页白屏，F12显示`Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/plain"`，把注册表`\HKEY_CLASSES_ROOT\.js`的Content Type改成`application/javascript`
 
-## aibeat
+## aibeat - AI安全性测试
 
 https://github.com/tophant-ai/aibeat
+
+时效性：2026.07
 
 ```bash
 # 在软件根目录执行运行前检查
@@ -265,6 +267,55 @@ https://github.com/tophant-ai/aibeat
 cd runtime/venv/bin
 sudo rm python3
 sudo ln -s ${软件根目录}/runtime/python/bin/python3
+```
+
+## strix - 自动化渗透
+
+https://github.com/usestrix/strix
+
+时效性：2026.10
+
+在Kali手动安装方法：
+
+```bash
+# 检查最新版本
+VERSION=$(curl -s "https://api.github.com/repos/usestrix/strix/releases/latest" \
+  | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+echo "$VERSION"   # 例如：1.7.0
+
+# 下载安装包
+filename="strix-${VERSION}-linux-x86_64.tar.gz"
+curl -# -L -o "$filename" \
+  "https://github.com/usestrix/strix/releases/download/v${VERSION}/$filename"
+
+# 解压到临时目录
+tmp_dir=$(mktemp -d)
+tar -xzf "$filename" -C "$tmp_dir"
+
+# 安装
+mkdir -p "$HOME/.strix/bin"
+mv "$tmp_dir/strix-${VERSION}-linux-x86_64" "$HOME/.strix/bin/strix"
+chmod 755 "$HOME/.strix/bin/strix"
+
+# 删除临时目录和安装包
+rm -rf "$tmp_dir" "$filename"
+
+# 配置PATH (按照shell环境选择bash, zsh, fish, sh)，并验证安装
+echo 'export PATH=$HOME/.strix/bin:$PATH' >> ~/.zshrc
+source ~/.zshrc
+strix --version
+
+# 拉取安全沙箱
+docker pull ghcr.io/usestrix/strix-sandbox:1.3.0
+
+# 配置API Key
+cat >> ~/.zshrc << 'EOF'
+
+# strix
+export LLM_API_KEY='your-api-key'
+export STRIX_LLM='openai/gpt-5.4'
+EOF
+source ~/.zshrc
 ```
 
 
@@ -460,7 +511,25 @@ vim conf/settings.conf
 chmod +x v_linux_amd64
 
 # 启动
-nohup ./v_linux_amd64
+nohup ./v_linux_amd64 &
 ```
 
 然后访问8082端口（或者settings.conf里面配的端口）
+
+# 其他
+
+## mifit
+
+[mifit](https://github.com/Jenwein/mifit/blob/main/README.zh-CN.md)可以读取小米运动健康云端数据。非官方项目，通过未公开的api读取数据
+
+```bash
+uv tool install mifit   # 安装
+mifit login  # 扫码或者通过链接登录
+mifit raw --from 2026-12-01 --to 2026-12-02 --daily steps  # 读取数据示例
+
+# MCP服务
+uvx mifit mcp               # stdio模式
+mifit mcp --transport http  # http模式。默认在http://127.0.0.1:8766/mcp
+
+mifit mcp --transport http --host 172.17.0.1
+```
