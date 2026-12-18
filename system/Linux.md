@@ -1,20 +1,22 @@
 参考：[Linux 101](https://101.lug.ustc.edu.cn/)
 
-# Linux简介
+# Linux 简介
 
 ## 起源
 
-1969年，美国AT&T公司的贝尔实验室开发了UNIX操作系统，并在此后的 10 年里在学术机构和大型企业中得到了广泛的应用。在这段时间，许多计算机从业者开发了很多基于UNIX的变种，统称为“类UNIX操作系统”。然而后来AT&T公司决定改变商业策略，将代码闭源，并声明拥有类UNIX操作系统的著作权
+1969年，美国 AT&T 公司的贝尔实验室开发了 UNIX 操作系统，并以低价授权给各种学术机构，许多大学在 UNIX 源码基础上进行开发。然而后来 AT&T 公司决定改变商业策略，将代码闭源，并声明拥有类 UNIX 操作系统的著作权。经过十余年的版权纠纷后，产生加州伯克利大学的 **BSD 家族**操作系统、AT&T 公司的 **System V** 操作系统两个**类 Unix 操作系统**分支（以及若干小分支。此外，macOS 追溯到源头也是从 BSD 分出来的）
 
-1983年9月27日，理查德·斯托曼（Richard Stallman）在麻省理工学院发起了GNU计划，它的目标是创建一套类似UNIX但完全自由的操作系统。数年后，林纳斯·托瓦兹（Linus Torvalds）在他的大学时期编写并发布了自己的操作系统，也就是后来所谓的 “Linux内核”
+1983年9月27日，理查德·斯托曼（Richard Stallman）在麻省理工学院发起了 **GNU 计划**（GNU's Not Unix），它的目标是创建一套类似 UNIX 但完全自由的操作系统，之后数年完成了编译器、Shell、核心命令等大量用户空间组件，但操作系统内核项目 Hurd 进展缓慢
 
-Linux内核过于精简，并不是一个完整的操作系统。许多自由软件社区的开发人员和一些计算机商业公司便开始把各种组件添加到这个内核之上，这才构建成了一个完整的Linux操作系统。开源社区的诸多成员以及许多商业公司的去中心化的贡献，让Linux充满了多样性。基于Linux内核构造出来的操作系统称为“Linux发行版”
+1991年，林纳斯·托瓦兹（Linus Torvalds）在他的大学时期编写并发布了自己的操作系统，也就是后来所谓的 **Linux内核**，提供进程管理、内存管理、文件系统、驱动程序等功能
 
-**省流**：Linux是Unix的精神续作，Linux内核+组件构成Linux发行版（组件有很多人在做，没有统一版本）。市面上有五花八门的Linux发行版，Ubuntu、CentOS、ArchLinux等都是Linux发行版
+Linux 内核采用 GPLv2 开源，与GNU计划兼容，因此许多自由软件社区的开发人员和一些计算机商业公司便把Linux 内核、GNU 软件包结合，再添加其他组件，构成完整的操作系统。开源社区的诸多成员以及许多商业公司的去中心化的贡献，让 Linux 充满了多样性。基于 Linux 内核构造出来的操作系统称为 **Linux发行版**
 
-**补充（操作系统内核的功能）**：进程管理、内存管理、文件系统、网络通信、安全机制、用户界面、驱动程序
+补充：虽然 Linux 内核 + GNU 用户空间的组合（也叫 GNU/Linux）最常见，但它们并非固定组合，例如安卓系统是 Android/Linux，Alpine 和 OpenWrt 使用 Linux 内核 + musl + BusyBox
 
-## 用户界面
+
+
+## Shell
 
 用户操作计算机时，必须有一个“中介”将用户的鼠标动作、键盘输入“翻译”为对操作系统的指令，这一工具称作用户界面（User Interface），也叫做Shell，与操作系统内核（Kernel）相对。最早的Shell是通过键盘输入指令的**命令行界面**（Command-Line Interface，CLI），狭义的Shell专指命令行界面；后来又出现了以鼠标操作为主的**图形用户界面**（Graphical Shell，又称Graphical User Interface，GUI）
 
@@ -237,6 +239,155 @@ ls [[:xdigit:]] # 字符类。例子是十六进制字符
 source script.sh # 句点的别名
 ```
 
+### 内建命令
+
+```bash
+type fg   # 查看是否为 shell builtin
+```
+
+内建命令如果有同名可执行文件（通常对于）用`which fg`、`man fg`等可能会
+
+# 进程
+
+进程是“正在运行的程序”，进程管理主要包括对进程进行描述、调度、隔离、通信和资源回收，是操作系统的核心功能。
+
+## 进程描述
+
+进程描述：PID
+
+进程状态：
+
+|       状态       | 缩写 |         说明          |
+| :--------------: | :--: | :-------------------: |
+|     Running      |  R   | 正在运行/可以立刻运行 |
+|     Sleeping     |  S   |   可以被中断的睡眠    |
+|    Disk Sleep    |  D   |   不可被中断的睡眠    |
+| Traced / Stopped |  T   |  被跟踪/被挂起的进程  |
+|      Zombie      |  Z   |       僵尸进程        |
+
+
+
+## 信号
+
+信号是内核和进程之间的异步通知机制，用于终止、暂停、继续、重载、定时和异常处理
+
+| 常用信号              | 含义         | 默认行为 | 产生手段        |
+| --------------------- | ------------ | -------- | --------------- |
+| `SIGINT` (Interrupt)  | 终端中断     | 终止进程 | Ctrl-C          |
+| `SIGTERM` (Terminate) | 优雅终止服务 | 终止进程 | `kill <PID>`    |
+| `SIGKILL` (Kill)      | 强制杀死     | 终止进程 | `kill -9 <PID>` |
+| `SIGSTOP` (Stop)      | 暂停         | 停止进程 | Ctrl-Z          |
+| `SIGCONT` (Continue)  | 继续         | 继续进程 | `fg`, `bg`      |
+
+**作业控制**
+
+- **作业（job）**：Shell 为了管理一组相关进程而抽象出的单位，通常对应一条命令行启动的进程组。作业控制只在**交互式 Shell** 中默认启用；脚本中通常关闭。`jobs`查看作业
+- **前台作业**：占用终端，能接收键盘输入，如直接运行 `sleep 100`。
+- **后台作业**：不占用终端，Shell 可以继续接受命令，如 `sleep 100 &`。`fg [%作业号]`调到前台继续运行。若不想后台输出干扰终端，可以重定向输出`command > out.log 2>&1 &`
+- **暂停作业**：被信号停止，通常按 `Ctrl+Z` 触发，状态为 `Stopped`。`bg [%作业号]`让它在后台继续运行
+- **作业号**：Shell 分配的编号，如 `[1]`、`[2]`，用 `%1`、`%2` 引用，**不是 PID**。
+- **当前作业**：最近被暂停或放到后台的作业，用 `%+` 或 `%%` 表示。
+- **前一个作业**：用 `%-` 表示。
+
+**脱离终端**
+
+终端被关闭时，会给其中每个进程发`SIGHUP`（Hangup）信号，让它们退出运行。可以用`nohup`让进程不自动退出
+
+```bash
+nohup ping 127.0.0.1 &                 # 输出默认重定向到nohup.out
+nohup ping 127.0.0.1 > out.log 2>&1 &  # 手动指定重定向
+```
+
+## 服务
+
+服务是在后台运行，提供系统功能的程序。现代 Linux 系统中，主要使用`systemctl`命令与后台的`systemd`交互管理系统服务。老版本可能需要通过`service`命令
+
+```bash
+systemctl start/stop/restart/reload nginx # 开启/关闭/重启/重载服务
+systemctl enable/disable nginx            # 设置/取消开机自动启动
+systemctl status nginx                    # 查看服务状态
+
+systemctl list-units --type=service       # 当前运行的服务
+systemctl list-unit-files --type=service  # 所有服务及其启用状态
+
+systemctl daemon-reload   # 重载systemd。需要在创建或修改服务文件后执行
+```
+
+**自定义服务**：创建`/etc/systemd/system/<服务名>.service`文件，定义服务名、命令、工作目录等信息，用`systemctl daemon-reload`重载 systemd，然后就可以用 systemctl 管理了
+
+**定时任务**：
+
+```bash
+crontab -l
+```
+
+## 进程管理命令
+
+ps (Process Status)，查看进程状态。有三种命令风格，Linux发行版基本上同时支持
+
+- BSD：不用短划线，如`ps aux`
+- Unix：一个短划线，如`ps -ef`
+- GNU：两个短划线，多个参数不能组合，如`ps --quick-pid 1`
+
+**选择进程**：不带参数时，显示**当前用户**在**当前终端**的进程。可用选项改变筛选范围
+
+|   选项    | 作用                                                     |
+| :-------: | -------------------------------------------------------- |
+|    `a`    | 所有用户、所有终端的进程                                 |
+|    `x`    | 无控制终端的进程                                         |
+|   `-e`    | 所有进程（everything）                                   |
+| `-p PID`  | 按 PID 选择                                              |
+| `-U user` | 按真实用户选择（启动该进程的用户）                       |
+| `-u user` | 按有效用户选择（进程拥有的权限。例如 SUID 改变有效用户） |
+| `-C cmd`  | 筛选命令名                                               |
+|   `-N`    | 反选                                                     |
+
+输出格式
+
+| 选项           | 作用                                        |
+| -------------- | ------------------------------------------- |
+| `u`            | 用户导向格式（显示`USER, %CPU, %MEM`等）    |
+| `-f`           | 完整格式（full）                            |
+| `-l`           | 长格式，字段更多（long）                    |
+| `-o`           | 自定义输出列，如`-o pid,ppid,user,stat,cmd` |
+| `--sort=-%cpu` | 按指定列排序                                |
+| `--forest`     | 树形显示                                    |
+
+常用输出列
+
+| 列名              | 含义           |
+| :---------------- | :------------- |
+| `PID`             | 进程 ID        |
+| `PPID`            | 父进程 ID      |
+| `USER` / `UID`    | 用户           |
+| `%CPU`            | CPU 占用百分比 |
+| `%MEM`            | 内存占用百分比 |
+| `VSZ`             | 虚拟内存大小   |
+| `RSS`             | 常驻内存大小   |
+| `TTY`             | 终端           |
+| `STAT`            | 进程状态       |
+| `START` / `STIME` | 启动时间       |
+| `TIME`            | 累计 CPU 时间  |
+| `COMMAND` / `CMD` | 命令           |
+| `PGID`            | 进程组 ID      |
+| `SID`             | 会话 ID        |
+| `WCHAN`           | 等待的内核函数 |
+
+常见状态
+
+| 字符 | 含义                     |
+| :--- | :----------------------- |
+| `R`  | 正在运行或可运行         |
+| `S`  | 可中断睡眠               |
+| `D`  | 不可中断睡眠，通常在 I/O |
+| `T`  | 停止                     |
+| `Z`  | 僵尸进程                 |
+| `<`  | 高优先级                 |
+| `N`  | 低优先级                 |
+| `s`  | 会话首进程               |
+| `l`  | 多线程                   |
+| `+`  | 前台进程组               |
+
 # 文件、用户和权限
 
 ## 文件系统
@@ -382,7 +533,18 @@ chmod -R u+rwx dir_name
 chown admin:admin main.py  # 将main.py的所有者:用户组改为main:main
 ```
 
-## 文件操作指令
+# 指令速查
+
+## 进程
+
+```bash
+ps -ef    # 查看所有进程(everything, full)
+
+top          # 查看系统运行状态
+kill $pid    # 删除指定进程
+```
+
+## 文件和目录
 
 ```bash
 # 文件
@@ -407,7 +569,51 @@ find / -name file 2>/dev/null                    # 另一种过滤方式。原�
 find ~ -type f -exec file {} \; # 对每个找到的文件执行命令。{}是文件名占位符，\;表示命令结束
 ```
 
-# 包管理器
+## 压缩文件
+
+```bash
+# tar：归档工具，打包但不压缩数据，后缀.tar
+# 常配合其他压缩工具，压缩为.tar.gz, .tar.bz2, .tar.xz等类型
+tar -cvf archive.tar dir/   # 打包tar。参数表示create, verbose, file
+tar -xvf archive.tar        # 解包tar。参数x表示extract
+tar -czvf archive.tar.gz dir/    # 打包并用gzip压缩。参数z表示gzip
+tar -xzvf archive.tar.gz -C d2/  # 用gzip解压并解包到目录d2/
+
+# gzip: 单文件压缩工具，后缀.gz
+gzip a.tar        # 压缩文件
+gzip -l a.tar.gz  # 查看压缩比
+gzip -d a.tar.gz  # 解压
+
+# bzip2：压缩工具，后缀.bz2。压缩率比gzip高，速度比gzip慢
+bzip2 -d a.bz
+
+# xz：压缩工具，后缀.xz。压缩率比bzip2更高，速度最慢
+
+# zip：打包+压缩工具
+zip archive.zip *.txt
+unzip archive.zip /to/here/
+```
+
+## 文本处理
+
+```bash
+```
+
+
+
+# Linux 发行版
+
+- **Debian 分支**：完全自由软件构成，生态环境优良。Debian，Ubuntu，Kali
+- **Red Hat 分支**：社区版本 Fedora，免费的企业级稳定版本 CentOS（已停止维护），开源商业版本 RHEL
+- **Arch 分支**：Arch Linux，可定制程度高，使用门槛高；Manjaro，基于 Arch Linux，更注重用户体验
+
+本节记录在不同 Linux 发行版上特性不同的知识
+
+## 桌面环境
+
+KDE Plasma，GNOME，Xfce
+
+## 包管理器
 
 [参考](https://www.digitalocean.com/community/tutorials/package-management-basics-apt-yum-dnf-pkg)
 
@@ -423,36 +629,7 @@ find ~ -type f -exec file {} \; # 对每个找到的文件执行命令。{}是�
 
 参考：[清华镜像站使用帮助](https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/)
 
-# 其他指令
-
-## 进程管理
-
-```bash
-top          # 查看系统运行状态
-ps -aux      # 查看进程状态
-kill $pid    # 删除指定进程
-```
-
-
-
-## systemctl - 系统服务
-
-`systemctl`指令与后台的`systemd`交互，管理系统服务。以`nginx`服务器为例
-
-```bash
-sudo systemctl start nginx    # 开启服务
-sudo systemctl stop nginx     # 终止服务
-sudo systemctl status nginx   # 查看服务状态
-
-sudo systemctl enable nginx      # 设置开机自动启动
-sudo systemctl disable nginx     # 取消开机自动启动
-sudo systemctl is-enabled nginx  # 检查是否启用自动启动
-
-systemctl list-units --type=service       # 当前运行的服务
-systemctl list-unit-files --type=service  # 所有服务及其启用状态
-```
-
-老版本可能需要使用`service`命令
+# 其他
 
 ## openssl - 加密
 
@@ -510,47 +687,34 @@ xxd -p example.jpg example.txt      # -p: plain hex，不打印offset等东西
 xxd -p -r example.txt revert.jpg    # -r: reverse，将hex转bin
 ```
 
-## 压缩文件
-
-```shell
-# tar：归档工具，打包但不压缩数据，后缀.tar
-# 常配合其他压缩工具，压缩为.tar.gz, .tar.bz2, .tar.xz等类型
-tar -cvf archive.tar dir/   # 打包tar。参数表示create, verbose, file
-tar -xvf archive.tar        # 解包tar。参数x表示extract
-tar -czvf archive.tar.gz dir/    # 打包并用gzip压缩。参数z表示gzip
-tar -xzvf archive.tar.gz -C d2/  # 用gzip解压并解包到目录d2/
-
-# gzip: 单文件压缩工具，后缀.gz
-gzip a.tar        # 压缩文件
-gzip -l a.tar.gz  # 查看压缩比
-gzip -d a.tar.gz  # 解压
-
-# bzip2：压缩工具，后缀.bz2。压缩率比gzip高，速度比gzip慢
-bzip2 -d a.bz
-
-# xz：压缩工具，后缀.xz。压缩率比bzip2更高，速度最慢
-
-# zip：打包+压缩工具
-zip archive.zip *.txt
-unzip archive.zip /to/here/
-```
-
 ## 字节序
 
 大端（Big-Endian）和小端（Little-Endian），大端序从MSB开始处理（最高字节存放在内存最低的地址，传输时放在流的开端）；小端序则相反
 
 处理器一般使用小端序（x86、RISC-V等均如此）；网络传输一般用大端序
 
-
-
-
-
-
-
-
-
-杂项
+## 杂项
 
 crontab - 定时执行
 
 `mktemp -d` - 创建临时文件夹
+
+
+
+
+
+
+
+临时
+
+```bash
+ps aux --sort=-%cpu              # 查看可疑进程
+find /tmp -type f -mtime -7 -ls  # 查看近期文件
+crontab -l                       # 查看定时任务
+ip -br addr                      # 网卡无新增
+history 1000                     # bash history
+cat ~/.bash_history              # root用户的bash history
+cat /etc/passwd                  # 无异常用户
+last -ai                         # 登录日志
+```
+

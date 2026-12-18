@@ -35,6 +35,8 @@ sudo usermod -aG docker $USER
 newgrp docker
 ```
 
+然后还需要配置镜像（详见配置Docker - 代理和镜像）
+
 # 镜像
 
 镜像就是Docker容器的“安装包”
@@ -91,8 +93,10 @@ docker run --name ubuntu -d ubuntu:15.10  # 启动容器，并在后台运行
 
 docker ps -a                          # 查看所有容器
 docker exec -it $container /bin/bash  # 以交互模式运行/bin/bash。$container可以是容器ID或名字
-docker stop $container                # 停止容器
-docker rm $container                  # 删除容器
+
+docker start $container  # 恢复容器
+docker stop $container   # 停止容器
+docker rm $container     # 删除容器
 
 docker cp $container:/etc/nginx ./conf  # 将容器内文件复制到宿主机
 ```
@@ -141,6 +145,20 @@ docker compose restart nginx # 重启服务
 docker compose logs -f     # 滚动查看容器日志
 docker compose exec app sh # 进入容器调试
 ```
+
+# 网络
+
+容器通常通过网桥（Bridge）进行网络通信。Docker守护进程启动时，会在宿主机上自动创建一个虚拟网桥接口，容器接到这个虚拟交换机上
+
+```bash
+docker network inspect bridge                 # 查看网桥详细信息
+docker network inspect bridge | grep Gateway  # 查看网桥网关
+```
+
+其他模式：
+
+- Host：直接使用宿主机的IP和端口，没有网络隔离，高性能
+- Overlay：用于多主机集群、跨主机微服务通信
 
 # 配置Docker
 

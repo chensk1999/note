@@ -293,6 +293,14 @@ route print
 tracert www.baidu.com
 ```
 
+# WSL
+
+```powershell
+wsl --install
+```
+
+
+
 # Windows 10
 
 ## 关闭网络搜索
